@@ -19,13 +19,18 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -ldflags '-extldflag
 
 FROM us-docker.pkg.dev/hasura-container-images/external-images/docker.io/library/alpine:3.23-stable
 
-# Install CA certificates and require an OpenSSL build containing the security
-# fixes shipped in Alpine's 3.5.8-r0 packages. Keep the lower bound so a newer
-# security revision remains installable as the repository advances.
-RUN apk --no-cache add \
+# Install CA certificates and upgrade base packages to include the security
+# fixes for busybox (CVE-2026-140044) and OpenSSL (CVE-2026-107494,
+# CVE-2026-124709). Keep lower bounds so newer security revisions remain
+# installable as the repository advances.
+RUN apk --no-cache upgrade && \
+    apk --no-cache add \
     ca-certificates \
-    'libcrypto3>=3.5.8-r0' \
-    'libssl3>=3.5.8-r0'
+    'busybox>=1.37.0-r31' \
+    'busybox-binsh>=1.37.0-r31' \
+    'ssl_client>=1.37.0-r31' \
+    'libcrypto3>=3.5.10-r0' \
+    'libssl3>=3.5.10-r0'
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S appgroup && \
